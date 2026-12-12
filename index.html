@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Family Secret Santa</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#e6f0ec;--card:#fff;--ink:#123c31;--line:#b4ccc3}
+@media(prefers-color-scheme:dark){:root{--bg:#0c261f;--card:#15382e;--ink:#eef7f3;--line:#36604f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;text-align:center}
+main{max-width:26rem;margin:auto;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom))}
+h1{font:700 2.6rem/1.05 "Mountains of Christmas",cursive}
+#names{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+button,input{font:800 1rem "Nunito Sans",system-ui,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:.85rem .25rem}
+button{cursor:pointer}
+input{display:block;width:100%;font-size:1.6rem;text-align:center;letter-spacing:.3em;margin:.5rem 0}
+.go{width:100%;background:#b3122f;border-color:#b3122f;color:#fff;margin-bottom:.6rem}
+:focus-visible{outline:3px solid #e8a91e;outline-offset:2px}
+.tag{background:#b3122f;color:#fff;padding:1rem 1rem 1.5rem;border-radius:60px 60px 18px 18px}
+.tag::before{content:"";display:block;width:22px;height:22px;margin:auto;border-radius:50%;background:var(--bg);box-shadow:0 0 0 5px #f0c050}
+.tag strong{display:block;font:700 3.2rem/1.2 "Mountains of Christmas",cursive}
+</style>
+</head>
+<body>
+<main>
+<h1>Family Secret Santa</h1>
+<section id="pick"><p>Tap your name.</p><div id="names"></div></section>
+<section id="enter" hidden>
+<form id="form"><label for="code"><strong id="who"></strong><br>Enter your 5-digit code</label>
+<input id="code" inputmode="numeric" maxlength="5" autocomplete="off">
+<button class="go">See my person</button></form>
+<button id="back">Back</button>
+<p id="msg" role="status"></p>
+</section>
+<section id="tag" class="tag" hidden><p>You’re buying a gift for</p><strong id="big"></strong><p>Shh, keep it secret.</p><button id="done">Hide</button></section>
+</main>
+<script>
+const DATA={"Sofia": ["a2/vtN92eb3uxjaHFFab9g==", "Qxr/tuMJkjrCOvIN", "/OLHRsedxP9aG7a2pdzmuuZ+IKfiNn389w=="], "Maria": ["iMIG1juzSgffDDQf1mwuog==", "2MmQ1o1l8ZcFVt/x", "0r7e+iP2KuD0l7Z2lbI6BO3QKspo"], "Tonia": ["bp0IVnt2JzroKbY7VrH20g==", "E65mnZi8nCvO8uPM", "p4JxOsSg5z3oO7OnGy4WP2iwU2nw"], "Miltos": ["jN8aqDbciTwB1+XPAN70fA==", "8LRw9nmlRGoGmHZJ", "6EZEiIx55y7bAxoelF4W24119n38c1Q="], "Iro": ["6+itH4BSUGXS3QdZ4NhSqA==", "vEF+q1FgpgIBQJ4s", "nGiLnJ97e4MdHvl0sq6hPLJ1HQpN"], "Elena": ["8Wwd5esHX4FweLW4tYMRxg==", "mPsB48FZuLrjmimy", "sIB1YjoJxyP1dS7H6WOpfrcLPAs17IQ="], "Nikolas": ["LJDkgcTbcSeSAPJAh24r1g==", "Yy7L7VZ8DlwjdgbC", "FDytTaIe6lzfAW30x7IjGAHVhduf"], "Thanasis": ["Psms04ZW2u7BBoRBo1eyQQ==", "xSxYdndSB6EriRug", "x+KwmBVWvAypYDNGHmN8RdDTnQ=="], "Apostolos": ["+hUxER22MnMiajtMPYsFxA==", "AD5FL5T94KZG534t", "7dEQl9ttMqtgh9MUX8VBv+20tsDoWw=="], "Vasilis": ["4y1b/kS1fLbAbNLMnnuiaA==", "PHN3UDdTLH7D5aRO", "ZDl5Mcgdx/AYhQ7qFjonhpQ7vGsfO5Q4"]};
+const $=id=>document.getElementById(id), un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let who;
+const show=id=>['pick','enter','tag'].forEach(s=>$(s).hidden=s!==id);
+for(const n of Object.keys(DATA)){
+  const b=document.createElement('button');b.textContent=n;
+  b.onclick=()=>{who=n;$('who').textContent='Hi '+n+'!';$('code').value=$('msg').textContent='';show('enter');$('code').focus();};
+  $('names').append(b);
+}
+$('back').onclick=$('done').onclick=()=>{$('big').textContent='';show('pick');};
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const code=$('code').value.trim();
+  if(!/^\d{5}$/.test(code)) return $('msg').textContent='Enter all 5 digits.';
+  $('msg').textContent='Checking…';
+  try{
+    const [salt,iv,box]=DATA[who].map(un);
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    $('big').textContent=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,box));
+    show('tag');
+  }catch(x){$('msg').textContent='That code doesn’t match. Try again.';}
+};
+</script>
+</body>
+</html>
